@@ -1015,7 +1015,18 @@ case "${CI_RELEASE}" in
 esac
 
 if [ "${CI_RUN_UPDATE}" == "yes" ]; then
+    if [ "${CI_RELEASE}" == "upstream" ]; then
+        run_cmd "crucible start mcp-server"
+    fi
     run_cmd "crucible update"
+    if [ "${CI_RELEASE}" == "upstream" ]; then
+        if podman inspect --format '{{.State.Running}}' crucible-mcp-server | grep -qx true; then
+            echo "MCP server is running after update"
+        else
+            echo "ERROR: MCP server is not running after update"
+            RC_STATUS=1
+        fi
+    fi
 else
     echo "Skipping crucible update due to explicit user requested disablement"
 fi
