@@ -2,7 +2,7 @@ name: run-crucible-tracking
 
 on:
   pull_request:
-    types: [ opened ]
+    types: [ opened, synchronize ]
   issues:
     types: [ opened ]
 
