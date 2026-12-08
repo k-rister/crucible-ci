@@ -22,6 +22,7 @@ jobs:
         with:
           app-id: ${{ inputs.app_id }}
           private-key: ${{ secrets.private_key }}
+          owner: ${{ github.repository_owner }}
 
       - name: Get project data
         env:
@@ -220,18 +221,9 @@ jobs:
               ;;
           esac
 
-          gh api graphql -f query='
-            mutation($project: ID!, $item: ID!, $field: ID!, $value: String!) {
-              updateProjectV2ItemFieldValue(input: {
-                projectId: $project
-                itemId: $item
-                fieldId: $field
-                value: {
-                  singleSelectOptionId: $value
-                }
-              }) {
-                projectV2Item {
-                  id
-                }
-              }
-            }' -f project=$PROJECT_ID -f item=$ITEM_ID -f field=$PRIORITY_FIELD_ID -f value=$priority_option_id --silent
+          gh project item-edit \
+            --project-id "$PROJECT_ID" \
+            --id "$ITEM_ID" \
+            --field-id "$PRIORITY_FIELD_ID" \
+            --single-select-option-id "$priority_option_id" \
+            --format json > /dev/null
