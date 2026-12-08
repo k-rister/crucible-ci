@@ -58,6 +58,12 @@ jobs:
           echo 'STATUS_FIELD_ID='$(jq '.data.organization.projectV2.fields.nodes[] | select(.name== "Status") | .id' project_data.json) >> $GITHUB_ENV
           echo 'QUEUED_OPTION_ID='$(jq '.data.organization.projectV2.fields.nodes[] | select(.name== "Status") | .options[] | select(.name=="Queued") |.id' project_data.json) >> $GITHUB_ENV
           echo 'IN_PROGRESS_OPTION_ID='$(jq '.data.organization.projectV2.fields.nodes[] | select(.name== "Status") | .options[] | select(.name=="In Progress") |.id' project_data.json) >> $GITHUB_ENV
+          echo 'PRIORITY_FIELD_ID='$(jq '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .id' project_data.json) >> $GITHUB_ENV
+          echo 'VERY_HIGH_OPTION_ID='$(jq '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="Very High") |.id' project_data.json) >> $GITHUB_ENV
+          echo 'HIGH_OPTION_ID='$(jq '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="High") |.id' project_data.json) >> $GITHUB_ENV
+          echo 'MEDIUM_OPTION_ID='$(jq '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="Medium") |.id' project_data.json) >> $GITHUB_ENV
+          echo 'LOW_OPTION_ID='$(jq '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="Low") |.id' project_data.json) >> $GITHUB_ENV
+          echo 'DEFERRED_OPTION_ID='$(jq '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="Deferred") |.id' project_data.json) >> $GITHUB_ENV
 
       - name: Add item to project
         env:
@@ -92,6 +98,44 @@ jobs:
             }' -f item=$ITEM_ID --jq '.data.node.fieldValueByName.name // empty')"
           echo "Current status: '${current_status}'"
           echo "CURRENT_STATUS=${current_status}" >> $GITHUB_ENV
+
+      - name: Get current priority
+        env:
+          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+        run: |
+          current_priority="$(gh api graphql -f query='
+            query($item: ID!) {
+              node(id: $item) {
+                ... on ProjectV2Item {
+                  fieldValueByName(name: "Priority") {
+                    ... on ProjectV2ItemFieldSingleSelectValue {
+                      name
+                    }
+                  }
+                }
+              }
+            }' -f item=$ITEM_ID --jq '.data.node.fieldValueByName.name // empty')"
+          echo "Current priority: '${current_priority}'"
+          echo "CURRENT_PRIORITY=${current_priority}" >> $GITHUB_ENV
+
+      - name: Determine priority
+        run: |
+          labels="$(jq -r '(.pull_request.labels // .issue.labels // []) | map(.name) | join("\n")' "$GITHUB_EVENT_PATH")"
+          title="$(jq -r '.pull_request.title // .issue.title // ""' "$GITHUB_EVENT_PATH")"
+          body="$(jq -r '.pull_request.body // .issue.body // ""' "$GITHUB_EVENT_PATH")"
+          searchable_text="$(printf '%s\n%s\n%s\n' "$title" "$body" "$labels")"
+
+          priority="Medium"
+          if printf '%s\n' "$searchable_text" | grep -Eqi 'security([^a-z]|$)|critical|regression|data loss|crash|panic'; then
+            priority="Very High"
+          elif printf '%s\n' "$searchable_text" | grep -Eqi 'bug|broken|fails|wrong|incorrect|error|missing'; then
+            priority="High"
+          elif printf '%s\n' "$searchable_text" | grep -Eqi 'documentation|docs|typo|spelling|readme'; then
+            priority="Low"
+          fi
+
+          echo "Determined priority: ${priority}"
+          echo "PRIORITY=${priority}" >> $GITHUB_ENV
 
       - name: Get date
         run: echo "DATE=$(date -u +"%Y-%m-%d")" >> $GITHUB_ENV
@@ -147,3 +191,47 @@ jobs:
                 }
               }
             }" -f project=$PROJECT_ID -f item=$ITEM_ID ${status_args} -f date_field=$DATE_FIELD_ID -f date_value=$DATE --silent
+
+      - name: Set priority
+        if: env.CURRENT_PRIORITY == ''
+        env:
+          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+        run: |
+          # Keep manually chosen priorities authoritative; automation only fills gaps.
+          case "$PRIORITY" in
+            "Very High")
+              priority_option_id="$VERY_HIGH_OPTION_ID"
+              ;;
+            "High")
+              priority_option_id="$HIGH_OPTION_ID"
+              ;;
+            "Medium")
+              priority_option_id="$MEDIUM_OPTION_ID"
+              ;;
+            "Low")
+              priority_option_id="$LOW_OPTION_ID"
+              ;;
+            "Deferred")
+              priority_option_id="$DEFERRED_OPTION_ID"
+              ;;
+            *)
+              echo "Unsupported priority '${PRIORITY}'"
+              exit 1
+              ;;
+          esac
+
+          gh api graphql -f query='
+            mutation($project: ID!, $item: ID!, $field: ID!, $value: String!) {
+              updateProjectV2ItemFieldValue(input: {
+                projectId: $project
+                itemId: $item
+                fieldId: $field
+                value: {
+                  singleSelectOptionId: $value
+                }
+              }) {
+                projectV2Item {
+                  id
+                }
+              }
+            }' -f project=$PROJECT_ID -f item=$ITEM_ID -f field=$PRIORITY_FIELD_ID -f value=$priority_option_id --silent
