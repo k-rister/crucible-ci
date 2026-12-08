@@ -127,11 +127,11 @@ jobs:
           searchable_text="$(printf '%s\n%s\n%s\n' "$title" "$body" "$labels")"
 
           priority="Medium"
-          if printf '%s\n' "$searchable_text" | grep -Eqi 'security([^a-z]|$)|critical|regression|data loss|crash|panic'; then
+          if printf '%s\n' "$searchable_text" | grep -Eqwi 'security|critical|regression|data loss|crash|panic'; then
             priority="Very High"
-          elif printf '%s\n' "$searchable_text" | grep -Eqi 'bug|broken|fails|wrong|incorrect|error|missing'; then
+          elif printf '%s\n' "$searchable_text" | grep -Eqwi 'bug|broken|fails|wrong|incorrect|error|missing'; then
             priority="High"
-          elif printf '%s\n' "$searchable_text" | grep -Eqi 'documentation|docs|typo|spelling|readme'; then
+          elif printf '%s\n' "$searchable_text" | grep -Eqwi 'documentation|docs|typo|spelling|readme'; then
             priority="Low"
           fi
 
