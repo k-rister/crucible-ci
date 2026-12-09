@@ -64,7 +64,6 @@ jobs:
           echo 'HIGH_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="High") |.id' project_data.json) >> $GITHUB_ENV
           echo 'MEDIUM_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="Medium") |.id' project_data.json) >> $GITHUB_ENV
           echo 'LOW_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="Low") |.id' project_data.json) >> $GITHUB_ENV
-          echo 'DEFERRED_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="Deferred") |.id' project_data.json) >> $GITHUB_ENV
 
       - name: Add item to project
         env:
@@ -127,12 +126,13 @@ jobs:
           searchable_text="$(printf '%s\n%s\n%s\n' "$title" "$body" "$labels")"
 
           priority="Medium"
-          if printf '%s\n' "$searchable_text" | grep -Eqwi 'security|critical|regression|data loss|crash|panic'; then
-            priority="Very High"
-          elif printf '%s\n' "$searchable_text" | grep -Eqwi 'bug|broken|fails|wrong|incorrect|error|missing'; then
-            priority="High"
-          elif printf '%s\n' "$searchable_text" | grep -Eqwi 'documentation|docs|typo|spelling|readme'; then
+          if printf '%s\n' "$title" | grep -Eqwi '^docs?:|documentation'
+            || printf '%s\n' "$labels" | grep -Eqwi 'docs|documentation|typo|spelling|readme'; then
             priority="Low"
+          elif printf '%s\n' "$searchable_text" | grep -Eqwi 'security|critical|regression|data loss|crash(es|ed|ing)?|panic(s|ked|king)?'; then
+            priority="Very High"
+          elif printf '%s\n' "$searchable_text" | grep -Eqwi 'bug(s)?|broken|fail(s|ed|ing)?|wrong|incorrect|error(s)?|missing'; then
+            priority="High"
           fi
 
           echo "Determined priority: ${priority}"
@@ -211,9 +211,6 @@ jobs:
               ;;
             "Low")
               priority_option_id="$LOW_OPTION_ID"
-              ;;
-            "Deferred")
-              priority_option_id="$DEFERRED_OPTION_ID"
               ;;
             *)
               echo "Unsupported priority '${PRIORITY}'"
