@@ -121,7 +121,7 @@ The [core-release-crucible-ci](.github/workflows/core-release-crucible-ci.yaml) 
 
 ##### crucible-tracking
 
-The [crucible-tracking](.github/workflows/crucible-tracking.yaml) workflow manages GitHub Project tracking for pull requests and issues by adding them to the project board and setting status/date fields.
+The [crucible-tracking](.github/workflows/crucible-tracking.yaml) workflow manages GitHub Project tracking for pull requests and issues by adding them to the project board, setting status/date fields, and automatically assigning a default priority when one is not already set. Documentation-only items are classified as low priority, and manual triage always takes precedence.
 
 ##### faux-benchmark-crucible-ci
 
