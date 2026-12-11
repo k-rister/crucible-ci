@@ -57,13 +57,13 @@ jobs:
           echo 'PROJECT_ID='$(jq -r '.data.organization.projectV2.id' project_data.json) >> $GITHUB_ENV
           echo 'DATE_FIELD_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Date posted") | .id' project_data.json) >> $GITHUB_ENV
           echo 'STATUS_FIELD_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Status") | .id' project_data.json) >> $GITHUB_ENV
-          echo 'QUEUED_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Status") | .options[] | select(.name=="Queued") |.id' project_data.json) >> $GITHUB_ENV
-          echo 'IN_PROGRESS_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Status") | .options[] | select(.name=="In Progress") |.id' project_data.json) >> $GITHUB_ENV
+          echo 'QUEUED_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Status") | .options[] | select(.name== "Queued") |.id' project_data.json) >> $GITHUB_ENV
+          echo 'IN_PROGRESS_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Status") | .options[] | select(.name== "In Progress") |.id' project_data.json) >> $GITHUB_ENV
           echo 'PRIORITY_FIELD_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .id' project_data.json) >> $GITHUB_ENV
-          echo 'VERY_HIGH_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="Very High") |.id' project_data.json) >> $GITHUB_ENV
-          echo 'HIGH_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="High") |.id' project_data.json) >> $GITHUB_ENV
-          echo 'MEDIUM_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="Medium") |.id' project_data.json) >> $GITHUB_ENV
-          echo 'LOW_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name=="Low") |.id' project_data.json) >> $GITHUB_ENV
+          echo 'VERY_HIGH_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name== "Very High") |.id' project_data.json) >> $GITHUB_ENV
+          echo 'HIGH_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name== "High") |.id' project_data.json) >> $GITHUB_ENV
+          echo 'MEDIUM_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name== "Medium") |.id' project_data.json) >> $GITHUB_ENV
+          echo 'LOW_OPTION_ID='$(jq -r '.data.organization.projectV2.fields.nodes[] | select(.name== "Priority") | .options[] | select(.name== "Low") |.id' project_data.json) >> $GITHUB_ENV
 
       - name: Add item to project
         env:
@@ -126,7 +126,7 @@ jobs:
           searchable_text="$(printf '%s\n%s\n%s\n' "$title" "$body" "$labels")"
 
           priority="Medium"
-          if printf '%s\n' "$title" | grep -Eqwi '^docs?:|documentation'
+          if printf '%s\n' "$title" | grep -Eqwi '^docs?:|documentation' \
             || printf '%s\n' "$labels" | grep -Eqwi 'docs|documentation|typo|spelling|readme'; then
             priority="Low"
           elif printf '%s\n' "$searchable_text" | grep -Eqwi 'security|critical|regression|data loss|crash(es|ed|ing)?|panic(s|ked|king)?'; then
